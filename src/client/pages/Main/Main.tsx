@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Header } from "../../components/Header/Header.tsx";
 import { Tabs } from "../../components/Tabs/Tabs.tsx";
 import { News } from "../../features/News/index.ts";
-import { ChatApi } from "../../features/ChatApi/index.ts";
+import { ChatApiPage } from "../ChatApi/index.ts";
 import "./Main.css";
 
 const TABS = [
@@ -34,7 +34,7 @@ export function MainPage() {
           aria-labelledby={`tab-${activeTab}`}
           className="main-page__panel"
         >
-          {activeTab === "news" ? <News /> : <ChatApi />}
+          {activeTab === "news" ? <News /> : <ChatApiPage />}
         </div>
       </main>
     </div>

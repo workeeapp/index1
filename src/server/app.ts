@@ -46,7 +46,7 @@ export function createApp() {
     }),
   );
 
-  app.use(express.json({ limit: "64kb" }));
+  app.use(express.json({ limit: "256kb" }));
   app.use(sessionMiddleware);
 
   app.use("/api/auth", authRouter);

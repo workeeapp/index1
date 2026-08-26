@@ -21,8 +21,3 @@ export interface LoginResponse {
 export interface ApiErrorResponse {
   error: string;
 }
-
-export interface ChatPayload {
-  title: string;
-  message: string;
-}
