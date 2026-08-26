@@ -1,4 +1,4 @@
-export type ChatResponseFormat = "text" | "json_object";
+export type ChatResponseFormat = "text" | "json_object" | "json_schema";
 
 export type ChatReasoningEffort = "none" | "low" | "medium" | "high";
 
@@ -22,6 +22,7 @@ export interface ChatCompletionRequest {
   logprobs?: boolean | null;
   topLogprobs?: number | null;
   responseFormat?: ChatResponseFormat | null;
+  jsonSchema?: string | null;
   store?: boolean | null;
   reasoningEffort?: ChatReasoningEffort | null;
   serviceTier?: ChatServiceTier | null;

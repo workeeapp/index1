@@ -19,7 +19,8 @@ export interface ChatFormValues {
   logitBias: string;
   logprobs: boolean;
   topLogprobs: string;
-  responseFormat: "" | "text" | "json_object";
+  responseFormat: "" | "text" | "json_object" | "json_schema";
+  jsonSchema: string;
   store: boolean;
   reasoningEffort: "" | "none" | "low" | "medium" | "high";
   serviceTier: "" | "auto" | "default" | "flex";
@@ -65,6 +66,7 @@ export function toChatRequest(values: ChatFormValues): ChatCompletionRequest {
     logprobs: values.logprobs ? true : undefined,
     topLogprobs: optionalNumber(values.topLogprobs),
     responseFormat: values.responseFormat || undefined,
+    jsonSchema: optionalText(values.jsonSchema),
     store: values.store ? true : undefined,
     reasoningEffort: values.reasoningEffort || undefined,
     serviceTier: values.serviceTier || undefined,
@@ -87,6 +89,17 @@ export function ChatApiForm({ values, submitting, formError, onChange, onSubmit 
     }
     if (!values.userMessage.trim()) {
       setFieldError("User message is required.");
+      return;
+    }
+    if (values.responseFormat === "json_schema" && !values.jsonSchema.trim()) {
+      setFieldError("JSON schema is required when Response format is json_schema.");
+      return;
+    }
+    if (
+      values.jsonSchema.trim() &&
+      (values.responseFormat === "text" || values.responseFormat === "json_object")
+    ) {
+      setFieldError("JSON schema is only sent when Response format is json_schema.");
       return;
     }
 
@@ -354,8 +367,8 @@ export function ChatApiForm({ values, submitting, formError, onChange, onSubmit 
           <Field
             id="chat-response-format"
             label="Response format"
-            hint="text is the default. json_object instructs the model to return a valid JSON object. The prompt should mention JSON when using json_object."
-            examples={["text", "json_object"]}
+            hint="text is the default. json_object returns any valid JSON object. json_schema locks the result to the JSON schema you provide below."
+            examples={["json_object", "json_schema"]}
           >
             <select
               id="chat-response-format"
@@ -367,6 +380,7 @@ export function ChatApiForm({ values, submitting, formError, onChange, onSubmit 
               <option value="">omit</option>
               <option value="text">text</option>
               <option value="json_object">json_object</option>
+              <option value="json_schema">json_schema</option>
             </select>
           </Field>
 
@@ -391,6 +405,26 @@ export function ChatApiForm({ values, submitting, formError, onChange, onSubmit 
             </select>
           </Field>
         </div>
+
+        <Field
+          id="chat-json-schema"
+          label="JSON schema"
+          hint="Used when Response format is json_schema. Paste a JSON Schema object, or a wrapper with name, strict, and schema. Strict structured output is enabled by default."
+          examples={[
+            '{"type":"object","properties":{"summary":{"type":"string"},"keywords":{"type":"array","items":{"type":"string"}}},"required":["summary","keywords"],"additionalProperties":false}',
+            '{"name":"article","strict":true,"schema":{"type":"object","properties":{"title":{"type":"string"},"score":{"type":"number"}},"required":["title","score"],"additionalProperties":false}}',
+          ]}
+        >
+          <textarea
+            id="chat-json-schema"
+            name="jsonSchema"
+            rows={8}
+            value={values.jsonSchema}
+            onChange={(event) => onChange("jsonSchema", event.target.value)}
+            disabled={submitting}
+            placeholder='{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"],"additionalProperties":false}'
+          />
+        </Field>
 
         <div className="chat-api-form__row">
           <Field

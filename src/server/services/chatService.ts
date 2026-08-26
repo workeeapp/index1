@@ -75,8 +75,16 @@ const chatRequestSchema = z.object({
   logprobs: optionalBoolean,
   topLogprobs: optionalNumber(0, 20, "Top logprobs", true),
   responseFormat: z
-    .union([z.literal("text"), z.literal("json_object"), z.null(), z.undefined(), z.literal("")])
+    .union([
+      z.literal("text"),
+      z.literal("json_object"),
+      z.literal("json_schema"),
+      z.null(),
+      z.undefined(),
+      z.literal(""),
+    ])
     .transform((value) => (value === "" || value == null ? undefined : value)),
+  jsonSchema: optionalTrimmed(JSON_FIELD_MAX, "JSON schema"),
   store: optionalBoolean,
   reasoningEffort: z
     .union([
@@ -127,6 +135,61 @@ function parseStop(value: string | undefined): string | string[] | undefined {
     return undefined;
   }
   return parts.length === 1 ? parts[0] : parts;
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function buildJsonSchemaFormat(jsonSchemaText: string | undefined): Record<string, unknown> {
+  const parsed = parseJsonField(jsonSchemaText, "JSON schema");
+  if (!isJsonObject(parsed)) {
+    throw new AppError(400, "JSON schema must be a JSON object.");
+  }
+
+  if (isJsonObject(parsed.schema)) {
+    const name = typeof parsed.name === "string" && parsed.name.trim() ? parsed.name.trim() : "result";
+    const jsonSchema: Record<string, unknown> = {
+      name,
+      strict: parsed.strict !== false,
+      schema: parsed.schema,
+    };
+    if (typeof parsed.description === "string" && parsed.description.trim()) {
+      jsonSchema.description = parsed.description.trim();
+    }
+    return { type: "json_schema", json_schema: jsonSchema };
+  }
+
+  return {
+    type: "json_schema",
+    json_schema: {
+      name: "result",
+      strict: true,
+      schema: parsed,
+    },
+  };
+}
+
+function buildResponseFormat(
+  format: ChatCompletionRequest["responseFormat"],
+  jsonSchemaText: string | undefined,
+): Record<string, unknown> | undefined {
+  if (format === "json_schema" || (jsonSchemaText && !format)) {
+    if (!jsonSchemaText) {
+      throw new AppError(400, "JSON schema is required when Response format is json_schema.");
+    }
+    return buildJsonSchemaFormat(jsonSchemaText);
+  }
+
+  if (jsonSchemaText && (format === "text" || format === "json_object")) {
+    throw new AppError(400, "JSON schema is only sent when Response format is json_schema.");
+  }
+
+  if (format === "text" || format === "json_object") {
+    return { type: format };
+  }
+
+  return undefined;
 }
 
 function parseToolChoice(value: string | undefined): unknown {
@@ -193,8 +256,9 @@ function buildOpenAiBody(input: ChatCompletionRequest): Record<string, unknown> 
   if (input.topLogprobs !== undefined) {
     body.top_logprobs = input.topLogprobs;
   }
-  if (input.responseFormat) {
-    body.response_format = { type: input.responseFormat };
+  const responseFormat = buildResponseFormat(input.responseFormat, input.jsonSchema ?? undefined);
+  if (responseFormat) {
+    body.response_format = responseFormat;
   }
   if (input.store !== undefined) {
     body.store = input.store;

@@ -28,6 +28,7 @@ function emptyForm(model = DEFAULT_MODEL): ChatFormValues {
     logprobs: false,
     topLogprobs: "",
     responseFormat: "",
+    jsonSchema: "",
     store: false,
     reasoningEffort: "",
     serviceTier: "",
