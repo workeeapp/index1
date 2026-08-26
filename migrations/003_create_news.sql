@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS news (
+  id SERIAL PRIMARY KEY,
+  header VARCHAR(500) NOT NULL,
+  summary TEXT NOT NULL,
+  keywords TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  source VARCHAR(500),
+  article_created_date TIMESTAMP
+);
